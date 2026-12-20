@@ -13,8 +13,8 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 class NutritionHudTest {
-    private static MetabolicSyncPacket state(float protein, float carbs, float spice, float vegetable, float alcohol) {
-        return new MetabolicSyncPacket(protein, carbs, spice, vegetable, alcohol,
+    private static MetabolicSyncPacket state(float protein, float fruit, float grain, float vegetable, float dairy) {
+        return new MetabolicSyncPacket(protein, fruit, grain, vegetable, dairy, .50f, .25f, .10f,
                 .2f, .4f, .8f, 0, 0, -1, -1, -1, -1, -1);
     }
 
@@ -27,7 +27,7 @@ class NutritionHudTest {
     }
 
     @Test
-    void zeroOptionalAlcoholIsOmittedAndCurrentNativeTotalsReplaceOldValues() {
+    void timedEffectsAreOmittedAndCurrentNativeTotalsReplaceOldValues() {
         assertTrue(NutritionHud.entries(MetabolicSyncPacket.EMPTY).isEmpty());
         var first = NutritionHud.entries(state(.5f, 0, 0, 0, 0));
         assertEquals("50%", first.get(0).label());

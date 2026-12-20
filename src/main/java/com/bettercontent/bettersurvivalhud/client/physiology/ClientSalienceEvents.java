@@ -64,8 +64,6 @@ public final class ClientSalienceEvents {
         var culinary = com.bettercontent.bettersurvivalphysiology.api.CulinaryNutritionApi.resolve(minecraft.player, event.getItemStack());
         if (culinary.isPresent()) {
             gains.putAll(culinary.get().adjusted().gains());
-            double units = SpiceBridge.resolveUnits(minecraft.player, event.getItemStack());
-            if (units > 0) gains.put("spice", SpiceBridge.dietGain(units));
         } else if (com.bettercontent.bettersurvivalphysiology.compat.BeverageAvailability.manages(event.getItemStack())) {
             gains.putAll(com.bettercontent.bettersurvivalphysiology.api.BeverageProfiles.plantGains(event.getItemStack()));
         } else {
@@ -74,11 +72,14 @@ public final class ClientSalienceEvents {
                         .forEach((group, gain) -> gains.put(group.getName(), gain.doubleValue()));
             } catch (RuntimeException ignored) { return; }
         }
+        double sugar = culinary.map(s -> s.sugar()).orElseGet(() -> ConsumableProfiles.servingSugar(event.getItemStack(), gains));
+        double alcohol = culinary.map(s -> s.alcohol()).orElseGet(() -> ConsumableProfiles.alcohol(event.getItemStack()));
+        double units = SpiceBridge.resolveUnits(minecraft.player, event.getItemStack());
+        if (sugar > 0) event.getToolTip().add(Component.literal("Sugar rush: faster expenditure, stronger benefits"));
+        if (units > 0) event.getToolTip().add(Component.literal(String.format(java.util.Locale.ROOT,
+                "Spice: faster movement and mining, costs %.1f HP", Math.min(SpiceBridge.hpCap(), units * SpiceBridge.hpPerUnit()))));
+        if (alcohol > 0) event.getToolTip().add(Component.literal("Alcohol: protection, impairment, blackout risk"));
         var entries = FoodNutrients.entries(gains,
-                culinary.map(com.bettercontent.bettersurvivalphysiology.api.CulinaryNutritionApi.Serving::sugar)
-                        .orElseGet(() -> ConsumableProfiles.servingSugar(event.getItemStack(), gains)),
-                culinary.map(com.bettercontent.bettersurvivalphysiology.api.CulinaryNutritionApi.Serving::alcohol)
-                        .orElseGet(() -> ConsumableProfiles.alcohol(event.getItemStack())),
                 culinary.isEmpty() && event.getItemStack().is(net.minecraft.world.item.Items.MILK_BUCKET));
         if (entries.isEmpty() && gains.entrySet().stream().noneMatch(entry ->
                 AspectIdentity.fromGroupName(entry.getKey()) == null && entry.getValue() != null && entry.getValue() > 0)) return;

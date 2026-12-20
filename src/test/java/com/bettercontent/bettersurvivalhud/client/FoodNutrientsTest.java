@@ -19,15 +19,15 @@ import static org.junit.jupiter.api.Assertions.*;
 class FoodNutrientsTest {
     @Test
     void nativeGainsUsePackNamesAndStableHorizontalOrder() {
-        var entries = FoodNutrients.entries(Map.of("diet:proteins", .025, "carbs", .1), .06, 0, false);
-        assertEquals(List.of("Protein", "Carbs"), entries.stream().map(entry -> entry.aspect().displayName).toList());
+        var entries = FoodNutrients.entries(Map.of("diet:proteins", .025, "fruits", .1), false);
+        assertEquals(List.of("Protein", "Fruit"), entries.stream().map(entry -> entry.aspect().displayName).toList());
         assertEquals(List.of("+2.5%", "+10%"), entries.stream().map(FoodNutrients.Entry::percentage).toList());
     }
 
     @Test
     void allPackNamesMatchDietLabelsAndKeepNativeGroupIdentities() throws Exception {
-        var labels = List.of("Protein", "Carbs", "Spice", "Vegetables", "Alcohol");
-        var groups = List.of("proteins", "carbs", "spice", "vegetables", "alcohol");
+        var labels = List.of("Protein", "Fruit", "Grains", "Vegetables", "Dairy");
+        var groups = List.of("proteins", "fruits", "grains", "vegetables", "dairy");
         var aspects = AspectIdentity.values();
         var language = JsonParser.parseString(Files.readString(
                 Path.of("../better-survival-physiology/src/main/resources/assets/diet/lang/en_us.json"))).getAsJsonObject();
@@ -45,8 +45,8 @@ class FoodNutrientsTest {
 
     @Test
     void allFiveNativeServingGainsKeepTheirValuesAndOrder() {
-        var entries = FoodNutrients.entries(Map.of("proteins", .01, "carbs", .02,
-                "spice", .03, "vegetables", .04, "alcohol", .05), .02, .08, false);
+        var entries = FoodNutrients.entries(Map.of("proteins", .01, "fruits", .02,
+                "grains", .03, "vegetables", .04, "dairy", .05), false);
         assertEquals(List.of(AspectIdentity.values()), entries.stream().map(FoodNutrients.Entry::aspect).toList());
         assertEquals(List.of("+1%", "+2%", "+3%", "+4%", "+5%"),
                 entries.stream().map(FoodNutrients.Entry::percentage).toList());
@@ -54,23 +54,23 @@ class FoodNutrientsTest {
 
     @Test
     void canonicalGainsOutrankOldMirrorScalarsInsteadOfDoubleCounting() {
-        var entries = FoodNutrients.entries(Map.of("carbs", .01, "alcohol", .02), .34, .15, false);
+        var entries = FoodNutrients.entries(Map.of("fruits", .01, "dairy", .02, "alcohol", .15, "sugar", .34), false);
         assertEquals(List.of("+1%", "+2%"), entries.stream().map(FoodNutrients.Entry::percentage).toList());
-        assertTrue(FoodNutrients.entries(Map.of("sugars", .1), 0, 0, false).isEmpty());
+        assertTrue(FoodNutrients.entries(Map.of("sugars", .1, "spice", .1, "carbs", .1), false).isEmpty());
     }
 
     @Test
     void milkMatchesTheNativeConsumptionAward() {
-        var entries = FoodNutrients.entries(Map.of(), 0, 0, true);
-        assertEquals(List.of(AspectIdentity.POWER, AspectIdentity.MOTION),
+        var entries = FoodNutrients.entries(Map.of("dairy", .06), true);
+        assertEquals(List.of(AspectIdentity.CONTROL),
                 entries.stream().map(FoodNutrients.Entry::aspect).toList());
-        assertEquals(List.of("+4.8%", "+1.2%"), entries.stream().map(FoodNutrients.Entry::percentage).toList());
+        assertEquals(List.of("+6%"), entries.stream().map(FoodNutrients.Entry::percentage).toList());
     }
 
     @Test
     void zeroInvalidAndUnknownGainsAreOmittedButTracesRemainVisible() {
-        var entries = FoodNutrients.entries(Map.of("proteins", 0.00001, "carbs", 0.0,
-                "fruits", -1.0, "dairy", Double.NaN, "fats", Double.POSITIVE_INFINITY, "unknown", .5), 0, 0, false);
+        var entries = FoodNutrients.entries(Map.of("proteins", 0.00001, "grains", 0.0,
+                "fruits", -1.0, "dairy", Double.NaN, "fats", Double.POSITIVE_INFINITY, "unknown", .5), false);
         assertEquals(1, entries.size());
         assertEquals("+<0.1%", entries.get(0).percentage());
     }
@@ -79,13 +79,9 @@ class FoodNutrientsTest {
     void sourceMirrorNeverBecomesASecondCarbBarOrTooltipAward() {
         for (double fruit : new double[]{.04, .001}) {
             var source = Map.of("fruits", fruit, "sugars", .5);
-            var serving = new com.bettercontent.bettersurvivalphysiology.nutrition.ServingVectors.SourceServing(source);
-            double mirrored = com.bettercontent.bettersurvivalphysiology.metabolism.NectarGain.capped(
-                    .06, serving.canonicalIngredient(0, 0).gains());
-            var canonical = serving.canonicalIngredient(mirrored, 0).gains();
-            var entries = FoodNutrients.entries(canonical, mirrored, 0, false);
-            assertEquals(1, entries.size(), "Exactly one native Carb bar, never fruit plus hidden sugar");
-            assertEquals(canonical.get("carbs"), entries.get(0).gain(), 1e-12);
+            var entries = FoodNutrients.entries(source, false);
+            assertEquals(1, entries.size(), "Exactly one native Fruit bar");
+            assertEquals(fruit, entries.get(0).gain(), 1e-12);
         }
     }
 

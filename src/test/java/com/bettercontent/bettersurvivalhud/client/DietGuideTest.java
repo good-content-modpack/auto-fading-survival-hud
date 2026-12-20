@@ -21,7 +21,9 @@ final class DietGuideTest {
         assertTrue(guide.get(1).current()); assertFalse(guide.get(2).current());
         assertEquals(1, DietBenefits.guide(AspectIdentity.ENDURANCE, snapshot).stream()
                 .filter(tier -> tier.value() >= 0).count());
-        assertEquals(2, DietBenefits.guide(AspectIdentity.RENEWAL, snapshot).stream()
+        assertEquals(1, DietBenefits.guide(AspectIdentity.RENEWAL, snapshot).stream()
+                .filter(tier -> tier.value() >= 0).count());
+        assertEquals(1, DietBenefits.guide(AspectIdentity.CONTROL, snapshot).stream()
                 .filter(tier -> tier.value() >= 0).count());
     }
 
@@ -31,20 +33,23 @@ final class DietGuideTest {
         assertEquals(0, DietBenefits.activePerkFloor(AspectIdentity.ENDURANCE, .69), 1e-9);
         assertEquals(.20, DietBenefits.activePerkFloor(AspectIdentity.MOTION, .30), 1e-9);
         assertEquals(0, DietBenefits.activePerkFloor(AspectIdentity.RENEWAL, .30), 1e-9);
-        assertEquals(0, DietBenefits.activePerkFloor(AspectIdentity.CONTROL, 1), 1e-9);
+        assertEquals(.80, DietBenefits.activePerkFloor(AspectIdentity.CONTROL, 1), 1e-9);
     }
 
     @Test
-    void carbsAmplificationAndOptionalAlcoholRisksAreVisible() {
-        var carbs = state(0, .30f, 0, 0, 0);
-        assertTrue(DietBenefits.current(AspectIdentity.MOTION, carbs).contains("Alcohol penalties"));
-        assertTrue(DietBenefits.current(AspectIdentity.MOTION, carbs).contains("drain"));
-        assertTrue(DietBenefits.effect(AspectIdentity.MOTION, NutritionTier.SECOND).contains("expenditure"));
-        assertTrue(DietBenefits.guide(AspectIdentity.MOTION, carbs).get(1).effect().contains("Carbs level"));
-        var alcohol = DietBenefits.guide(AspectIdentity.CONTROL, state(0, 0, 0, 0, .70f));
-        assertTrue(alcohol.get(0).current()); assertTrue(alcohol.get(1).current());
-        assertTrue(alcohol.get(2).current()); assertFalse(alcohol.get(3).current());
-        assertTrue(DietBenefits.effect(AspectIdentity.CONTROL, NutritionTier.SECOND).contains("Optional"));
+    void sugarAmplificationAndOptionalAlcoholRisksAreIndependentOfFoodLevels() {
+        var guide = DietBenefits.guide(AspectIdentity.MOTION, state(0, .30f, 0, 0, 1));
+        assertTrue(guide.get(1).effect().contains("Fruit level"));
+        assertTrue(guide.get(3).effect().contains("Alcohol penalties"));
+        assertTrue(guide.get(3).effect().contains("expenditure"));
+        assertTrue(guide.get(5).effect().contains("Optional"));
+        assertTrue(guide.get(5).effect().contains("blackout"));
+        assertFalse(guide.get(3).current()); assertFalse(guide.get(4).current()); assertFalse(guide.get(5).current());
+        var loaded = new MetabolicSyncPacket(0,0,0,0,0, .2f,.3f,1f, .2f,.4f,.8f,0,0,-1,-1,-1,-1,-1);
+        var timed = DietBenefits.guide(AspectIdentity.CONTROL, loaded);
+        assertFalse(timed.get(1).current());
+        assertTrue(timed.get(2).current()); assertTrue(timed.get(3).current()); assertTrue(timed.get(4).current());
+        assertTrue(timed.get(4).effect().contains("Blackout"));
     }
 
     @Test
@@ -61,14 +66,14 @@ final class DietGuideTest {
         var snapshot = state(.8f, .8f, .8f, .8f, .8f);
         assertTrue(DietBenefits.current(AspectIdentity.POWER, snapshot).contains("correct-tool"));
         assertTrue(DietBenefits.current(AspectIdentity.ENDURANCE, snapshot).contains("Resource costs"));
-        assertTrue(DietBenefits.current(AspectIdentity.CONTROL, snapshot).contains("Damage taken"));
+        assertTrue(DietBenefits.current(AspectIdentity.CONTROL, snapshot).contains("Cleanse"));
         assertTrue(DietBenefits.guide(AspectIdentity.POWER, snapshot).get(1).effect().contains("Cooldown 12s"));
         assertTrue(DietBenefits.guide(AspectIdentity.ENDURANCE, snapshot).get(1).effect().contains("Loads still cost extra"));
-        assertTrue(DietBenefits.guide(AspectIdentity.RENEWAL, snapshot).get(2).effect().contains("timed harmful effect"));
+        assertTrue(DietBenefits.guide(AspectIdentity.CONTROL, snapshot).get(1).effect().contains("timed harmful effect"));
     }
 
-    private static MetabolicSyncPacket state(float proteins, float carbs, float spice, float vegetables, float alcohol) {
-        return new MetabolicSyncPacket(proteins, carbs, spice, vegetables, alcohol,
+    private static MetabolicSyncPacket state(float proteins, float fruits, float grains, float vegetables, float dairy) {
+        return new MetabolicSyncPacket(proteins, fruits, grains, vegetables, dairy, 0, 0, 0,
                 .2f, .4f, .8f, 0, 0, -1, -1, -1, -1, -1);
     }
 }
