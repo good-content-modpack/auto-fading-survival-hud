@@ -1,4 +1,4 @@
-# Better Survival HUD — playtest qualification inventory (authoring only)
+# Auto-Fading Survival HUD — playtest qualification inventory (authoring only)
 
 This is a **source inventory, not an execution report**. The pack build-69 reference is a candidate inventory, not approval to run it or proof that this checkout's sources are in its staged JAR. No tests, builds, game clients, or pack tiers were run while authoring this document; do not mark the qualification complete on the strength of these descriptions.
 
