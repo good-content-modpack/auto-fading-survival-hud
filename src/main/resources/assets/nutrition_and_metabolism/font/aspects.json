@@ -1,0 +1,18 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "nutrition_and_metabolism:gui/spice_badge.png",
+      "ascent": 16,
+      "height": 18,
+      "chars": ["\uE105"]
+    },
+    {
+      "type": "bitmap",
+      "file": "nutrition_and_metabolism:gui/aspect_badges.png",
+      "ascent": 16,
+      "height": 18,
+      "chars": ["\u0000"]
+    }
+  ]
+}

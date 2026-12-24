@@ -1,0 +1,57 @@
+package com.goodcontent.autofadingsurvivalhud.client;
+
+import com.goodcontent.autofadingsurvivalhud.client.physiology.NutritionHud;
+import com.goodcontent.nutritionandmetabolism.presentation.AspectIdentity;
+
+import com.goodcontent.nutritionandmetabolism.network.MetabolicSyncPacket;
+import org.junit.jupiter.api.Test;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class NutritionHudTest {
+    private static MetabolicSyncPacket state(float protein, float fruit, float grain, float vegetable, float dairy) {
+        return new MetabolicSyncPacket(protein, fruit, grain, vegetable, dairy, .50f, .25f, .10f,
+                .2f, .4f, .8f, 0, 0, -1, -1, -1, -1, -1);
+    }
+
+    @Test
+    void exactlyFivePositiveNativeTotalsAppearWithoutReadinessFlags() {
+        var entries = NutritionHud.entries(state(.01f, .02f, .03f, .04f, .05f));
+        assertEquals(List.of(AspectIdentity.values()), entries.stream().map(NutritionHud.Entry::aspect).toList());
+        assertEquals(List.of("1%", "2%", "3%", "4%", "5%"),
+                entries.stream().map(NutritionHud.Entry::label).toList());
+    }
+
+    @Test
+    void timedEffectsAreOmittedAndCurrentNativeTotalsReplaceOldValues() {
+        assertTrue(NutritionHud.entries(MetabolicSyncPacket.EMPTY).isEmpty());
+        var first = NutritionHud.entries(state(.5f, 0, 0, 0, 0));
+        assertEquals("50%", first.get(0).label());
+        var next = NutritionHud.entries(state(0, .1f, 0, 0, 0));
+        assertEquals(1, next.size());
+        assertEquals(AspectIdentity.MOTION, next.get(0).aspect());
+        assertEquals("10%", next.get(0).label());
+    }
+
+    @Test
+    void TracesAndMalformedWireValuesAreHandledWithoutFabricatedGroups() {
+        var entries = NutritionHud.entries(state(.00001f, 0, 0, 1.5f, 2f));
+        assertEquals(List.of("<1%", "150%", "200%"), entries.stream().map(NutritionHud.Entry::label).toList());
+        assertTrue(NutritionHud.entries(state(-1, Float.NaN, Float.POSITIVE_INFINITY, 0, 0)).isEmpty());
+    }
+
+    @Test
+    void textRecapAndItsTransportAreRemoved() throws Exception {
+        Path root = Path.of("../diet-nutrition-and-metabolism/src/main/java/com/goodcontent/nutritionandmetabolism");
+        assertFalse(Files.exists(root.resolve("client/MealRecap.java")));
+        assertFalse(Files.exists(root.resolve("network/MealFeedbackPacket.java")));
+        String client = Files.readString(Path.of("src/main/java/com/goodcontent/autofadingsurvivalhud/client/physiology/ClientSalienceEvents.java"));
+        assertFalse(client.contains("MealRecap"));
+        assertTrue(client.contains("NutritionHud.entries(state)"));
+        assertTrue(client.contains("minecraft.screen != null"));
+    }
+}

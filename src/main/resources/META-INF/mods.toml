@@ -14,7 +14,7 @@ versionRange="[${forge_version},)"
 ordering="NONE"
 side="CLIENT"
 [[dependencies.${mod_id}]]
-modId="better_survival_physiology"
+modId="nutrition_and_metabolism"
 mandatory=false
 versionRange="[0.1.1,)"
 ordering="AFTER"

@@ -1,0 +1,9 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.goodcontent.autofadingsurvivalhud.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "refmap": "auto_fading_survival_hud.refmap.json",
+  "client": ["GuiMixin", "RenderSystemMixin"],
+  "injectors": {"defaultRequire": 1}
+}

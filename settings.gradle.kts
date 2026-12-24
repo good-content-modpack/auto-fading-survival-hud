@@ -18,4 +18,4 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "better-survival-hud"
+rootProject.name = "auto-fading-survival-hud"
